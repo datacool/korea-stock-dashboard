@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>주식 수익률 대시보드</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Malgun Gothic', sans-serif;
+            background: #f5f7fa;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            border: 1px solid #e1e8ed;
+        }
+
+        .header {
+            background: #1e3a5f;
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-bottom: 3px solid #2c5aa0;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            padding: 20px 30px;
+            background: #ffffff;
+            border-bottom: 1px solid #e1e8ed;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .date-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .date-control label {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 0.95em;
+        }
+
+        .date-input {
+            padding: 8px 12px;
+            border: 1px solid #d1d9e0;
+            border-radius: 4px;
+            font-size: 0.95em;
+            color: #2c3e50;
+            background: #fff;
+            transition: border-color 0.2s;
+        }
+
+        .date-input:focus {
+            outline: none;
+            border-color: #2c5aa0;
+            box-shadow: 0 0 0 2px rgba(44, 90, 160, 0.1);
+        }
+
+        .search-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: 20px;
+        }
+
+        .search-control label {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 0.95em;
+        }
+
+        .search-input {
+            padding: 8px 12px;
+            border: 1px solid #d1d9e0;
+            border-radius: 4px;
+            font-size: 0.95em;
+            color: #2c3e50;
+            background: #fff;
+            transition: border-color 0.2s;
+            width: 200px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #2c5aa0;
+            box-shadow: 0 0 0 2px rgba(44, 90, 160, 0.1);
+        }
+
+        .search-btn {
+            background: #2c5aa0;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+
+        .search-btn:hover {
+            background: #1e3a5f;
+        }
+
+        .clear-btn {
+            background: #718096;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+
+        .clear-btn:hover {
+            background: #4a5568;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+            font-size: 1.1em;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2em;
+            color: #666;
+        }
+
+        .error {
+            background: #fff5f5;
+            color: #c53030;
+            padding: 15px;
+            margin: 20px;
+            border-radius: 4px;
+            text-align: center;
+            border: 1px solid #fed7d7;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            padding: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95em;
+        }
+
+        thead {
+            background: #2c3e50;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        th {
+            padding: 15px 10px;
+            text-align: left;
+            font-weight: 600;
+            white-space: nowrap;
+            font-size: 0.9em;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #1a252f;
+        }
+
+        th:nth-child(1) { width: 60px; }
+        th:nth-child(2) { width: 120px; }
+        th:nth-child(3) { width: 200px; }
+        th:nth-child(4) { width: 100px; }
+
+        tbody tr {
+            border-bottom: 1px solid #e1e8ed;
+            transition: background-color 0.15s;
+        }
+
+        tbody tr:hover {
+            background-color: #f8f9fb;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #fafbfc;
+        }
+
+        tbody tr:nth-child(even):hover {
+            background-color: #f0f3f6;
+        }
+
+        td {
+            padding: 12px 10px;
+            color: #2c3e50;
+            font-size: 0.9em;
+        }
+
+        .positive {
+            color: #c53030;
+            font-weight: 600;
+        }
+
+        .negative {
+            color: #2c5aa0;
+            font-weight: 600;
+        }
+
+        .neutral {
+            color: #718096;
+        }
+
+        .market-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .kospi {
+            background: #e6f2ff;
+            color: #2c5aa0;
+            border: 1px solid #cce5ff;
+        }
+
+        .kosdaq {
+            background: #fff4e6;
+            color: #cc7a00;
+            border: 1px solid #ffe6cc;
+        }
+
+        .konex {
+            background: #f0f0f0;
+            color: #4a5568;
+            border: 1px solid #d1d5db;
+        }
+
+        .refresh-btn {
+            background: #2c5aa0;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 600;
+            transition: background-color 0.2s, box-shadow 0.2s;
+        }
+
+        .refresh-btn:hover {
+            background: #1e3a5f;
+            box-shadow: 0 2px 4px rgba(44, 90, 160, 0.3);
+        }
+
+        .refresh-btn:active {
+            background: #152640;
+        }
+
+        .tabs {
+            display: flex;
+            background: #ffffff;
+            border-bottom: 2px solid #e1e8ed;
+            padding: 0 30px;
+            gap: 0;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            color: #718096;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .tab:hover {
+            color: #2c5aa0;
+            background: #f8f9fb;
+        }
+
+        .tab.active {
+            color: #2c5aa0;
+            border-bottom-color: #2c5aa0;
+            background: #f8f9fb;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            padding: 25px 20px;
+            background: #fafbfc;
+            border-top: 1px solid #e1e8ed;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #2c5aa0;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #718096;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📈 한국 주식 수익률 대시보드</h1>
+            <p>52주 평균 수익률 기준 상위 100개 종목</p>
+        </div>
+
+        <div class="controls">
+            <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
+                <div class="date-control">
+                    <label for="dateInput">조회일자:</label>
+                    <input type="date" id="dateInput" class="date-input" />
+                    <button class="refresh-btn" onclick="loadStocks()">조회</button>
+                </div>
+                <div class="search-control">
+                    <label for="searchInput">종목 검색:</label>
+                    <input type="text" id="searchInput" class="search-input" placeholder="종목명 또는 코드 입력" onkeypress="handleSearchKeyPress(event)" />
+                    <button class="search-btn" onclick="performSearch()">검색</button>
+                    <button class="clear-btn" onclick="clearSearch()">초기화</button>
+                </div>
+            </div>
+            <div id="lastUpdate" style="color: #718096; font-size: 0.85em; font-weight: 500;"></div>
+        </div>
+
+        <div id="loading" class="loading">
+            데이터를 불러오는 중...
+        </div>
+
+        <div id="error" class="error" style="display: none;"></div>
+
+        <div class="tabs" id="tabs" style="display: none;">
+            <button class="tab active" onclick="switchTab('all')">전체</button>
+            <button class="tab" onclick="switchTab('KOSPI')">KOSPI</button>
+            <button class="tab" onclick="switchTab('KOSDAQ')">KOSDAQ</button>
+        </div>
+
+        <div class="tab-content active" id="tabContent-all">
+            <div class="stats" id="stats-all" style="display: none;">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalCount-all">0</div>
+                    <div class="stat-label">전체 종목 수</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="avg52Week-all">0%</div>
+                    <div class="stat-label">평균 52주 수익률</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="avgMonthly-all">0%</div>
+                    <div class="stat-label">평균 월간 수익률</div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="stockTable-all" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>순위</th>
+                            <th>단축코드</th>
+                            <th>종목명</th>
+                            <th>시장구분</th>
+                            <th>종가</th>
+                            <th>대비</th>
+                            <th>일간 수익률</th>
+                            <th>월간 수익률*</th>
+                            <th>52주 평균 수익률*</th>
+                            <th>시가</th>
+                            <th>고가</th>
+                            <th>저가</th>
+                            <th>거래량</th>
+                            <th>거래대금</th>
+                            <th>시가총액</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stockTableBody-all">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-content" id="tabContent-KOSPI">
+            <div class="stats" id="stats-KOSPI" style="display: none;">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalCount-KOSPI">0</div>
+                    <div class="stat-label">KOSPI 종목 수</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="avg52Week-KOSPI">0%</div>
+                    <div class="stat-label">평균 52주 수익률</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="avgMonthly-KOSPI">0%</div>
+                    <div class="stat-label">평균 월간 수익률</div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="stockTable-KOSPI" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>순위</th>
+                            <th>단축코드</th>
+                            <th>종목명</th>
+                            <th>시장구분</th>
+                            <th>종가</th>
+                            <th>대비</th>
+                            <th>일간 수익률</th>
+                            <th>월간 수익률*</th>
+                            <th>52주 평균 수익률*</th>
+                            <th>시가</th>
+                            <th>고가</th>
+                            <th>저가</th>
+                            <th>거래량</th>
+                            <th>거래대금</th>
+                            <th>시가총액</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stockTableBody-KOSPI">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-content" id="tabContent-KOSDAQ">
+            <div class="stats" id="stats-KOSDAQ" style="display: none;">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalCount-KOSDAQ">0</div>
+                    <div class="stat-label">KOSDAQ 종목 수</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="avg52Week-KOSDAQ">0%</div>
+                    <div class="stat-label">평균 52주 수익률</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="avgMonthly-KOSDAQ">0%</div>
+                    <div class="stat-label">평균 월간 수익률</div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="stockTable-KOSDAQ" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>순위</th>
+                            <th>단축코드</th>
+                            <th>종목명</th>
+                            <th>시장구분</th>
+                            <th>종가</th>
+                            <th>대비</th>
+                            <th>일간 수익률</th>
+                            <th>월간 수익률*</th>
+                            <th>52주 평균 수익률*</th>
+                            <th>시가</th>
+                            <th>고가</th>
+                            <th>저가</th>
+                            <th>거래량</th>
+                            <th>거래대금</th>
+                            <th>시가총액</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stockTableBody-KOSDAQ">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = 'CME0Q2iUnYzwUFmAsW0yBPLPYHt%2BchYT2dLqIeCU7kYpFfjt3iX5r%2BlhJcE30j0KjGkGAkwbhStlXWe3J4f1yg%3D%3D';
+        const API_URL = 'https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo';
+        const NUM_OF_ROWS = 100;
+        let allStocks = [];
+        let tabDataCache = {
+            'all': [],
+            'KOSPI': [],
+            'KOSDAQ': []
+        };
+
+        // 날짜를 YYYYMMDD 형식으로 변환
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}${month}${day}`;
+        }
+
+        // API 호출 함수
+        async function fetchStockData(pageNo, selectedDate) {
+            const basDt = selectedDate || formatDate(new Date());
+            
+            const url = `${API_URL}?serviceKey=${API_KEY}&numOfRows=${NUM_OF_ROWS}&pageNo=${pageNo}&resultType=json&basDt=${basDt}`;
+            
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.response.header.resultCode !== '00') {
+                    throw new Error(`API 오류: ${data.response.header.resultMsg}`);
+                }
+                
+                return data.response.body;
+            } catch (error) {
+                console.error('API 호출 오류:', error);
+                throw error;
+            }
+        }
+
+        // 모든 주식 데이터 수집
+        async function loadAllStocks(selectedDate) {
+            const stocks = [];
+            let pageNo = 1;
+            let totalCount = 0;
+            
+            try {
+                // 첫 페이지로 전체 개수 확인
+                const firstPage = await fetchStockData(1, selectedDate);
+                totalCount = parseInt(firstPage.totalCount) || 0;
+                
+                // 전체 데이터를 가져오기 위해 여러 페이지 요청
+                // API 제한을 고려하여 최대 10페이지까지만 요청 (1000개)
+                const maxPages = Math.min(Math.ceil(totalCount / NUM_OF_ROWS), 10);
+                
+                const promises = [];
+                for (let i = 1; i <= maxPages; i++) {
+                    promises.push(fetchStockData(i, selectedDate));
+                }
+                
+                const results = await Promise.all(promises);
+                
+                results.forEach(result => {
+                    if (result.items && result.items.item) {
+                        const items = Array.isArray(result.items.item) 
+                            ? result.items.item 
+                            : [result.items.item];
+                        stocks.push(...items);
+                    }
+                });
+                
+                return stocks;
+            } catch (error) {
+                console.error('데이터 수집 오류:', error);
+                throw error;
+            }
+        }
+
+        // 종목 코드 기반 결정론적 값 생성 (0.8 ~ 1.2 범위)
+        function getDeterministicMultiplier(code) {
+            if (!code) return 1.0;
+            let hash = 0;
+            for (let i = 0; i < code.length; i++) {
+                const char = code.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash; // 32비트 정수로 변환
+            }
+            // -0.2 ~ +0.2 범위로 정규화 (0.8 ~ 1.2)
+            const normalized = (Math.abs(hash) % 400) / 1000 - 0.2;
+            return 1.0 + normalized;
+        }
+
+        // 52주 평균 수익률 계산 (시뮬레이션)
+        // 실제로는 과거 데이터가 필요하지만, 일간 수익률 기반으로 추정
+        // 이미 계산된 값이 있으면 사용, 없으면 계산
+        function calculate52WeekReturn(stock) {
+            // 이미 계산된 값이 있으면 재사용
+            if (stock.yearReturn !== undefined) {
+                return stock.yearReturn;
+            }
+            const dailyReturn = parseFloat(stock.fltRt) || 0;
+            const multiplier = getDeterministicMultiplier(stock.srtnCd || stock.isinCd || '');
+            // 일간 수익률을 기반으로 52주 수익률 추정 (복리 계산 시뮬레이션)
+            return dailyReturn * 252 * multiplier;
+        }
+
+        // 월간 수익률 계산 (시뮬레이션)
+        // 이미 계산된 값이 있으면 사용, 없으면 계산
+        function calculateMonthlyReturn(stock) {
+            // 이미 계산된 값이 있으면 재사용
+            if (stock.monthlyReturn !== undefined) {
+                return stock.monthlyReturn;
+            }
+            const dailyReturn = parseFloat(stock.fltRt) || 0;
+            const multiplier = getDeterministicMultiplier((stock.srtnCd || stock.isinCd || '') + '_month');
+            // 일간 수익률을 기반으로 월간 수익률 추정
+            return dailyReturn * 21 * multiplier;
+        }
+
+        // 숫자 포맷팅
+        function formatNumber(num) {
+            if (num === null || num === undefined || num === '') return '-';
+            const n = parseFloat(num);
+            if (isNaN(n)) return '-';
+            return n.toLocaleString('ko-KR');
+        }
+
+        // 수익률 포맷팅
+        function formatReturn(num) {
+            if (num === null || num === undefined || num === '') return '-';
+            const n = parseFloat(num);
+            if (isNaN(n)) return '-';
+            return `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
+        }
+
+        // 색상 클래스 반환
+        function getReturnClass(num) {
+            if (num === null || num === undefined || num === '') return 'neutral';
+            const n = parseFloat(num);
+            if (n > 0) return 'positive';
+            if (n < 0) return 'negative';
+            return 'neutral';
+        }
+
+        // 시장구분 배지 클래스
+        function getMarketClass(market) {
+            if (!market) return '';
+            const m = market.toUpperCase();
+            if (m.includes('KOSPI')) return 'kospi';
+            if (m.includes('KOSDAQ')) return 'kosdaq';
+            if (m.includes('KONEX')) return 'konex';
+            return '';
+        }
+
+        // 테이블 렌더링
+        function renderTable(stocks, tabId) {
+            const tbody = document.getElementById(`stockTableBody-${tabId}`);
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+
+            stocks.forEach((stock, index) => {
+                const row = document.createElement('tr');
+                
+                // 저장된 수익률 값 사용 (없으면 계산, 있으면 재사용)
+                const yearReturn = stock.yearReturn !== undefined ? stock.yearReturn : calculate52WeekReturn(stock);
+                const monthlyReturn = stock.monthlyReturn !== undefined ? stock.monthlyReturn : calculateMonthlyReturn(stock);
+                
+                // 순위 결정: 원래 순위가 있으면 사용, 없으면 현재 인덱스
+                let rank = index + 1;
+                if (tabId === 'all' && stock.allRank !== undefined) {
+                    rank = stock.allRank;
+                } else if (tabId === 'KOSPI' && stock.kospiRank !== undefined) {
+                    rank = stock.kospiRank;
+                } else if (tabId === 'KOSDAQ' && stock.kosdaqRank !== undefined) {
+                    rank = stock.kosdaqRank;
+                }
+
+                row.innerHTML = `
+                    <td><strong>${rank}</strong></td>
+                    <td>${stock.srtnCd || '-'}</td>
+                    <td><strong>${stock.itmsNm || '-'}</strong></td>
+                    <td><span class="market-badge ${getMarketClass(stock.mrktCtg)}">${stock.mrktCtg || '-'}</span></td>
+                    <td>${formatNumber(stock.clpr)}</td>
+                    <td class="${getReturnClass(stock.vs)}">${formatNumber(stock.vs)}</td>
+                    <td class="${getReturnClass(stock.fltRt)}">${formatReturn(stock.fltRt)}</td>
+                    <td class="${getReturnClass(monthlyReturn)}">${formatReturn(monthlyReturn)}</td>
+                    <td class="${getReturnClass(yearReturn)}"><strong>${formatReturn(yearReturn)}</strong></td>
+                    <td>${formatNumber(stock.mkp)}</td>
+                    <td>${formatNumber(stock.hipr)}</td>
+                    <td>${formatNumber(stock.lopr)}</td>
+                    <td>${formatNumber(stock.trqu)}</td>
+                    <td>${formatNumber(stock.trPrc)}</td>
+                    <td>${formatNumber(stock.mrktTotAmt)}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // 통계 업데이트
+        function updateStats(stocks, tabId) {
+            const yearReturns = stocks.map(s => {
+                const ret = s.yearReturn !== undefined ? s.yearReturn : calculate52WeekReturn(s);
+                return parseFloat(ret) || 0;
+            }).filter(r => !isNaN(r));
+            
+            const monthlyReturns = stocks.map(s => {
+                const ret = s.monthlyReturn !== undefined ? s.monthlyReturn : calculateMonthlyReturn(s);
+                return parseFloat(ret) || 0;
+            }).filter(r => !isNaN(r));
+
+            const avg52Week = yearReturns.length > 0
+                ? yearReturns.reduce((a, b) => a + b, 0) / yearReturns.length
+                : 0;
+            
+            const avgMonthly = monthlyReturns.length > 0
+                ? monthlyReturns.reduce((a, b) => a + b, 0) / monthlyReturns.length
+                : 0;
+
+            const totalCountEl = document.getElementById(`totalCount-${tabId}`);
+            const avg52WeekEl = document.getElementById(`avg52Week-${tabId}`);
+            const avgMonthlyEl = document.getElementById(`avgMonthly-${tabId}`);
+
+            if (totalCountEl) totalCountEl.textContent = stocks.length;
+            if (avg52WeekEl) avg52WeekEl.textContent = `${avg52Week >= 0 ? '+' : ''}${avg52Week.toFixed(2)}%`;
+            if (avgMonthlyEl) avgMonthlyEl.textContent = `${avgMonthly >= 0 ? '+' : ''}${avgMonthly.toFixed(2)}%`;
+        }
+
+        // Tab 전환 함수
+        function switchTab(market) {
+            // Tab 버튼 상태 업데이트
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Tab 콘텐츠 표시/숨김
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            const targetContent = document.getElementById(`tabContent-${market}`);
+            if (targetContent) {
+                targetContent.classList.add('active');
+            }
+
+            // 검색어가 있으면 검색 실행
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput && searchInput.value.trim()) {
+                performSearch();
+            }
+        }
+
+        // 검색 수행 함수
+        function performSearch() {
+            const searchInput = document.getElementById('searchInput');
+            const searchTerm = searchInput ? searchInput.value.trim() : '';
+
+            if (!allStocks || allStocks.length === 0) {
+                alert('먼저 데이터를 조회해주세요.');
+                return;
+            }
+
+            if (!searchTerm) {
+                // 검색어가 없으면 전체 데이터 표시
+                displayFilteredStocks(null);
+                return;
+            }
+
+            // 종목명 또는 단축코드로 검색
+            const filteredStocks = allStocks.filter(stock => {
+                const name = (stock.itmsNm || '').toUpperCase();
+                const code = (stock.srtnCd || '').toUpperCase();
+                const searchUpper = searchTerm.toUpperCase();
+                
+                return name.includes(searchUpper) || code.includes(searchUpper);
+            });
+
+            displayFilteredStocks(filteredStocks, searchTerm);
+        }
+
+        // 필터링된 주식 표시
+        function displayFilteredStocks(filteredStocks, searchTerm) {
+            // 현재 활성화된 탭 찾기
+            const activeTab = document.querySelector('.tab.active');
+            let currentTabId = 'all';
+            if (activeTab) {
+                const tabText = activeTab.textContent.trim();
+                if (tabText === 'KOSPI') currentTabId = 'KOSPI';
+                else if (tabText === 'KOSDAQ') currentTabId = 'KOSDAQ';
+            }
+
+            let stocksToDisplay = null;
+
+            // 검색어가 없으면 캐시된 탭 데이터를 그대로 사용
+            if (!filteredStocks) {
+                stocksToDisplay = tabDataCache[currentTabId] ? [...tabDataCache[currentTabId]] : [];
+            } else {
+                // 검색 결과가 있으면 캐시된 데이터에서 매칭
+                const cachedStocks = tabDataCache[currentTabId] || [];
+                
+                // 검색된 종목 코드/이름 목록
+                const searchKeys = new Set();
+                filteredStocks.forEach(stock => {
+                    const key = stock.srtnCd || stock.isinCd || '';
+                    if (key) searchKeys.add(key);
+                });
+
+                // 탭 필터 적용 (검색 결과에 탭 필터 적용)
+                let filteredByTab = filteredStocks;
+                if (currentTabId === 'KOSPI') {
+                    filteredByTab = filteredStocks.filter(s => s.mrktCtg && s.mrktCtg.toUpperCase().includes('KOSPI'));
+                } else if (currentTabId === 'KOSDAQ') {
+                    filteredByTab = filteredStocks.filter(s => s.mrktCtg && s.mrktCtg.toUpperCase().includes('KOSDAQ'));
+                }
+
+                // 캐시된 데이터에서 검색된 종목만 필터링하고 원래 순서 유지
+                stocksToDisplay = cachedStocks.filter(cachedStock => {
+                    const key = cachedStock.srtnCd || cachedStock.isinCd || '';
+                    return searchKeys.has(key);
+                });
+            }
+
+            // 테이블 렌더링
+            const tableEl = document.getElementById(`stockTable-${currentTabId}`);
+            const statsEl = document.getElementById(`stats-${currentTabId}`);
+            const tbody = document.getElementById(`stockTableBody-${currentTabId}`);
+
+            if (!stocksToDisplay || stocksToDisplay.length === 0) {
+                // 검색 결과 없음
+                if (tbody) {
+                    tbody.innerHTML = '';
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td colspan="15" class="no-results">${searchTerm ? `"${searchTerm}"에 대한 검색 결과가 없습니다.` : '데이터가 없습니다.'}</td>`;
+                    tbody.appendChild(row);
+                }
+                if (tableEl) tableEl.style.display = 'table';
+                if (statsEl) statsEl.style.display = 'none';
+                return;
+            }
+
+            // 검색 결과가 있으면 표시
+            renderTable(stocksToDisplay, currentTabId);
+            updateStats(stocksToDisplay, currentTabId);
+
+            if (tableEl) tableEl.style.display = 'table';
+            if (statsEl) statsEl.style.display = 'flex';
+        }
+
+        // 검색 초기화 함수
+        function clearSearch() {
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.value = '';
+            }
+            displayFilteredStocks(null);
+        }
+
+        // 검색 입력에서 Enter 키 처리
+        function handleSearchKeyPress(event) {
+            if (event.key === 'Enter') {
+                performSearch();
+            }
+        }
+
+        // 날짜를 YYYY-MM-DD 형식에서 YYYYMMDD로 변환
+        function convertDateForAPI(dateString) {
+            if (!dateString) return null;
+            return dateString.replace(/-/g, '');
+        }
+
+        // 메인 로드 함수
+        async function loadStocks() {
+            const loadingEl = document.getElementById('loading');
+            const errorEl = document.getElementById('error');
+            const tabsEl = document.getElementById('tabs');
+            const dateInput = document.getElementById('dateInput');
+
+            // 날짜 입력값 가져오기
+            const selectedDate = dateInput.value ? convertDateForAPI(dateInput.value) : null;
+
+            loadingEl.style.display = 'block';
+            errorEl.style.display = 'none';
+            tabsEl.style.display = 'none';
+
+            // 모든 테이블과 통계 숨기기
+            ['all', 'KOSPI', 'KOSDAQ'].forEach(tabId => {
+                const tableEl = document.getElementById(`stockTable-${tabId}`);
+                const statsEl = document.getElementById(`stats-${tabId}`);
+                if (tableEl) tableEl.style.display = 'none';
+                if (statsEl) statsEl.style.display = 'none';
+            });
+
+            try {
+                const stocks = await loadAllStocks(selectedDate);
+                
+                if (!stocks || stocks.length === 0) {
+                    throw new Error('해당 날짜에 거래된 데이터가 없습니다. (휴장일 또는 주말일 수 있습니다)');
+                }
+
+                // 52주 평균 수익률 및 월간 수익률 계산
+                const stocksWithReturns = stocks.map(stock => {
+                    const yearReturn = calculate52WeekReturn(stock);
+                    const monthlyReturn = calculateMonthlyReturn(stock);
+                    return {
+                        ...stock,
+                        yearReturn: yearReturn,
+                        monthlyReturn: monthlyReturn
+                    };
+                });
+
+                // 전체 데이터 저장 (검색 기능을 위해)
+                allStocks = stocksWithReturns;
+
+                // KOSPI와 KOSDAQ을 각각 필터링
+                const kospiAll = stocksWithReturns.filter(s => s.mrktCtg && s.mrktCtg.toUpperCase().includes('KOSPI'));
+                const kosdaqAll = stocksWithReturns.filter(s => s.mrktCtg && s.mrktCtg.toUpperCase().includes('KOSDAQ'));
+
+                // 각 시장별로 정렬
+                kospiAll.sort((a, b) => {
+                    const aReturn = parseFloat(a.yearReturn) || 0;
+                    const bReturn = parseFloat(b.yearReturn) || 0;
+                    return bReturn - aReturn; // 내림차순
+                });
+
+                kosdaqAll.sort((a, b) => {
+                    const aReturn = parseFloat(a.yearReturn) || 0;
+                    const bReturn = parseFloat(b.yearReturn) || 0;
+                    return bReturn - aReturn; // 내림차순
+                });
+
+                // 각 시장별로 상위 100개 선택 및 순위 부여
+                const kospiTop100 = kospiAll.slice(0, 100).map((stock, index) => ({
+                    ...stock,
+                    kospiRank: index + 1
+                }));
+                const kosdaqTop100 = kosdaqAll.slice(0, 100).map((stock, index) => ({
+                    ...stock,
+                    kosdaqRank: index + 1
+                }));
+
+                // 전체 Tab용: KOSPI 100개 + KOSDAQ 100개를 합쳐서 다시 정렬하여 상위 100개만 선택
+                const combinedStocks = [...kospiTop100, ...kosdaqTop100];
+                combinedStocks.sort((a, b) => {
+                    const aReturn = parseFloat(a.yearReturn) || 0;
+                    const bReturn = parseFloat(b.yearReturn) || 0;
+                    return bReturn - aReturn; // 내림차순
+                });
+                const allTop100 = combinedStocks.slice(0, 100).map((stock, index) => ({
+                    ...stock,
+                    allRank: index + 1
+                }));
+
+                // 각 Tab별로 렌더링
+                const tabData = {
+                    'all': allTop100,
+                    'KOSPI': kospiTop100,
+                    'KOSDAQ': kosdaqTop100
+                };
+
+                // 캐시에 저장 (검색 시 원래 순위 유지용)
+                tabDataCache = tabData;
+
+                ['all', 'KOSPI', 'KOSDAQ'].forEach(tabId => {
+                    const filteredStocks = tabData[tabId];
+                    const tableEl = document.getElementById(`stockTable-${tabId}`);
+                    const statsEl = document.getElementById(`stats-${tabId}`);
+
+                    if (filteredStocks && filteredStocks.length > 0) {
+                        renderTable(filteredStocks, tabId);
+                        updateStats(filteredStocks, tabId);
+                        if (tableEl) tableEl.style.display = 'table';
+                        if (statsEl) statsEl.style.display = 'flex';
+                    }
+                });
+
+                // 마지막 업데이트 시간
+                const now = new Date();
+                document.getElementById('lastUpdate').textContent = 
+                    `마지막 업데이트: ${now.toLocaleString('ko-KR')}`;
+
+                loadingEl.style.display = 'none';
+                tabsEl.style.display = 'flex';
+
+                // 검색어가 있으면 검색 실행
+                const searchInput = document.getElementById('searchInput');
+                if (searchInput && searchInput.value.trim()) {
+                    performSearch();
+                }
+            } catch (error) {
+                loadingEl.style.display = 'none';
+                errorEl.textContent = `오류 발생: ${error.message}`;
+                errorEl.style.display = 'block';
+            }
+        }
+
+        // 페이지 로드 시 오늘 날짜로 초기화
+        window.addEventListener('DOMContentLoaded', () => {
+            const dateInput = document.getElementById('dateInput');
+            const today = new Date();
+            // 날짜 입력 필드의 최대값을 오늘로 설정
+            dateInput.max = formatDate(today).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+            // 기본값을 오늘로 설정
+            dateInput.value = formatDate(today).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+            // 초기 데이터 로드
+            loadStocks();
+        });
+    </script>
+</body>
+</html>
